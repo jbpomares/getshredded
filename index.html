@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Workout Tracker</title>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0f2f5; color: #1a1a2e; }
+
+header { background: #1a1a2e; color: white; padding: 14px 16px; }
+header h1 { font-size: 18px; font-weight: 700; }
+header p { font-size: 12px; color: #9aa0b4; margin-top: 2px; }
+
+.day-nav { display: flex; overflow-x: auto; background: #fff; border-bottom: 2px solid #e5e7eb; scrollbar-width: none; position: sticky; top: 0; z-index: 10; }
+.day-nav::-webkit-scrollbar { display: none; }
+.day-btn { flex: 0 0 auto; padding: 10px 14px; font-size: 12px; font-weight: 600; border: none; background: none; cursor: pointer; color: #6b7280; border-bottom: 3px solid transparent; margin-bottom: -2px; white-space: nowrap; }
+.day-btn.active { color: #2563eb; border-bottom-color: #2563eb; }
+
+.day-panel { display: none; padding: 12px 12px 100px; max-width: 640px; margin: 0 auto; }
+.day-panel.active { display: block; }
+
+.day-header { color: white; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+.day-header h2 { font-size: 20px; font-weight: 800; }
+.day-header p { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.tag { background: rgba(255,255,255,0.2); border-radius: 20px; padding: 3px 10px; font-size: 11px; font-weight: 600; }
+
+.section-label { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #6b7280; margin: 14px 0 6px 2px; }
+
+.ex-card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.07); }
+.ex-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+.ex-name { font-size: 15px; font-weight: 700; }
+.ex-target { flex-shrink: 0; font-size: 12px; color: #2563eb; font-weight: 600; background: #eff6ff; border-radius: 6px; padding: 2px 8px; }
+.ex-note { font-size: 12px; color: #9aa0b4; font-style: italic; margin-bottom: 10px; }
+.badge-r { display: inline-block; background: #fef2f2; color: #dc2626; border-radius: 6px; padding: 1px 6px; font-size: 10px; font-weight: 700; margin-left: 5px; vertical-align: middle; }
+.badge-b { display: inline-block; background: #f0fdf4; color: #16a34a; border-radius: 6px; padding: 1px 6px; font-size: 10px; font-weight: 700; margin-left: 5px; vertical-align: middle; }
+
+.sets { display: grid; gap: 8px; margin-bottom: 4px; }
+.s3 { grid-template-columns: repeat(3, 1fr); }
+.s4 { grid-template-columns: repeat(4, 1fr); }
+.s5 { grid-template-columns: repeat(5, 1fr); }
+.set-box { background: #f8fafc; border: 1.5px solid #e5e7eb; border-radius: 8px; padding: 8px 4px; text-align: center; transition: border-color 0.15s, background 0.15s; }
+.set-box label { display: block; font-size: 10px; font-weight: 700; color: #9aa0b4; text-transform: uppercase; margin-bottom: 4px; pointer-events: none; }
+.set-box input { width: 100%; border: none; background: none; text-align: center; font-size: 18px; font-weight: 700; color: #1a1a2e; outline: none; -webkit-appearance: none; }
+.set-box input::placeholder { color: #d1d5db; font-weight: 400; font-size: 14px; }
+.set-box small { display: block; font-size: 10px; color: #9aa0b4; margin-top: 2px; }
+.set-box.done { border-color: #2563eb; background: #eff6ff; }
+.set-box.done label { color: #2563eb; }
+
+.cardio-card { color: white; border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+.cardio-card h3 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+.cardio-card p { font-size: 13px; opacity: 0.9; margin-bottom: 10px; }
+.cardio-row { display: flex; gap: 8px; }
+.cardio-field { flex: 1; background: rgba(255,255,255,0.2); border-radius: 8px; padding: 8px; text-align: center; }
+.cardio-field label { display: block; font-size: 10px; font-weight: 700; opacity: 0.8; margin-bottom: 4px; text-transform: uppercase; }
+.cardio-field input { width: 100%; border: none; background: none; color: white; text-align: center; font-size: 16px; font-weight: 700; outline: none; -webkit-appearance: none; }
+.cardio-field input::placeholder { color: rgba(255,255,255,0.5); }
+
+.notes-wrap { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.07); }
+.notes-wrap > label { display: block; font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+.notes-wrap textarea { width: 100%; border: 1.5px solid #e5e7eb; border-radius: 8px; padding: 8px; font-size: 14px; resize: none; outline: none; font-family: inherit; color: #1a1a2e; }
+.notes-wrap textarea:focus { border-color: #2563eb; }
+
+.hist-wrap { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.07); }
+.hist-wrap > label { display: block; font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.hist-entry { background: #f8fafc; border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; font-size: 12px; color: #4b5563; line-height: 1.5; }
+.hist-entry strong { color: #1a1a2e; display: block; }
+.no-hist { color: #9aa0b4; font-size: 13px; font-style: italic; }
+
+.save-bar { position: fixed; bottom: 0; left: 0; right: 0; padding: 12px 16px 20px; background: rgba(240,242,245,0.96); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.save-btn { width: 100%; max-width: 640px; display: block; margin: 0 auto; background: #2563eb; color: white; border: none; border-radius: 12px; padding: 15px; font-size: 16px; font-weight: 700; cursor: pointer; }
+
+/* Day color themes */
+.c-blue { background: linear-gradient(135deg, #1a1a2e, #2563eb); }
+.c-purple { background: linear-gradient(135deg, #1a1a2e, #7c3aed); }
+.c-red { background: linear-gradient(135deg, #7f1d1d, #dc2626); }
+.c-amber { background: linear-gradient(135deg, #1a1a2e, #d97706); }
+.c-cyan { background: linear-gradient(135deg, #0c4a6e, #0891b2); }
+.c-teal { background: linear-gradient(135deg, #0f766e, #0891b2); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>💪 Workout Tracker</h1>
+  <p id="dateLabel">—</p>
+</header>
+
+<nav class="day-nav">
+  <button class="day-btn active" onclick="show(0)">Day 1 · Chest</button>
+  <button class="day-btn" onclick="show(1)">Day 2 · Back</button>
+  <button class="day-btn" onclick="show(2)">Day 3 · Legs</button>
+  <button class="day-btn" onclick="show(3)">Day 4 · Arms</button>
+  <button class="day-btn" onclick="show(4)">Day 5 · Chest</button>
+  <button class="day-btn" onclick="show(5)">Day 6 · Back</button>
+  <button class="day-btn" onclick="show(6)">Day 7 · Legs</button>
+</nav>
+
+<!-- ═══════════════ DAY 1 ═══════════════ -->
+<div class="day-panel active" id="panel-0">
+  <div class="day-header c-blue">
+    <h2>Day 1: Chest</h2>
+    <p>Pec deck, incline press + Biceps finisher</p>
+    <div class="tags"><span class="tag">Chest</span><span class="tag">Biceps</span><span class="tag">Cardio optional</span></div>
+  </div>
+
+  <div class="section-label">Chest</div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Pec Deck</div><div class="ex-target">4×12–15</div></div>
+    <div class="ex-note">Full stretch at bottom, hard squeeze at peak</div>
+    <div class="sets s4">
+      <div class="set-box" id="b-d1pd-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d1pd-0" onchange="mark('d1pd',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d1pd-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d1pd-1" onchange="mark('d1pd',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d1pd-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d1pd-2" onchange="mark('d1pd',2)"><small>lbs</small></div>
+      <div class="set-box" id="b-d1pd-3"><label>Set 4</label><input type="number" inputmode="decimal" placeholder="lbs" id="d1pd-3" onchange="mark('d1pd',3)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Incline Bench Press</div><div class="ex-target">4×8–10</div></div>
+    <div class="ex-note">Elbows at 45°, control the descent</div>
+    <div class="sets s4">
+      <div class="set-box" id="b-d1ibp-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d1ibp-0" onchange="mark('d1ibp',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d1ibp-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d1ibp-1" onchange="mark('d1ibp',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d1ibp-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d1ibp-2" onchange="mark('d1ibp',2)"><small>lbs</small></div>
+      <div class="set-box" id="b-d1ibp-3"><label>Set 4</label><input type="number" inputmode="decimal" placeholder="lbs" id="d1ibp-3" onchange="mark('d1ibp',3)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Cable Crossover / Fly</div><div class="ex-target">3×12–15</div></div>
+    <div class="ex-note">Cables at chest height, slight forward lean</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d1cf-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d1cf-0" onchange="mark('d1cf',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d1cf-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d1cf-1" onchange="mark('d1cf',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d1cf-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d1cf-2" onchange="mark('d1cf',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Chest Dip (Assisted OK)</div><div class="ex-target">3×10</div></div>
+    <div class="ex-note">Lean forward, flare elbows slightly</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d1cd-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d1cd-0" onchange="mark('d1cd',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d1cd-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d1cd-1" onchange="mark('d1cd',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d1cd-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d1cd-2" onchange="mark('d1cd',2)"><small>lbs</small></div>
+    </div>
+  </div>
+
+  <div class="section-label">Biceps Finisher</div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Spider Curls</div><div class="ex-target">3×10–12</div></div>
+    <div class="ex-note">Chest on incline pad, full ROM, peak squeeze</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d1sc-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d1sc-0" onchange="mark('d1sc',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d1sc-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d1sc-1" onchange="mark('d1sc',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d1sc-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d1sc-2" onchange="mark('d1sc',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Bayesian Curls</div><div class="ex-target">3×12</div></div>
+    <div class="ex-note">Cable behind you, long head stretch</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d1bc-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d1bc-0" onchange="mark('d1bc',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d1bc-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d1bc-1" onchange="mark('d1bc',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d1bc-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d1bc-2" onchange="mark('d1bc',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Incline Dumbbell Curls</div><div class="ex-target">3×10</div></div>
+    <div class="ex-note">Arms fully extended, slow eccentric</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d1ic-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d1ic-0" onchange="mark('d1ic',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d1ic-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d1ic-1" onchange="mark('d1ic',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d1ic-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d1ic-2" onchange="mark('d1ic',2)"><small>lbs</small></div>
+    </div>
+  </div>
+
+  <div class="section-label">Cardio</div>
+  <div class="cardio-card c-teal">
+    <h3>🏃 Optional Cardio</h3>
+    <p>20–30 min incline treadmill (12–15% grade, 3–3.5 mph)</p>
+    <div class="cardio-row">
+      <div class="cardio-field"><label>Minutes</label><input type="number" inputmode="decimal" placeholder="30" id="c0-dur"></div>
+      <div class="cardio-field"><label>Miles</label><input type="number" inputmode="decimal" placeholder="0.5" step="0.1" id="c0-dist"></div>
+      <div class="cardio-field"><label>mph</label><input type="number" inputmode="decimal" placeholder="3.2" step="0.1" id="c0-spd"></div>
+    </div>
+  </div>
+
+  <div class="section-label">Session Notes</div>
+  <div class="notes-wrap"><label>Notes</label><textarea rows="3" placeholder="How did this feel? PRs, energy, pain..." id="notes-0"></textarea></div>
+  <div class="section-label">Past Sessions</div>
+  <div class="hist-wrap"><label>History</label><div id="hist-0"><p class="no-hist">No sessions logged yet.</p></div></div>
+</div>
+
+<!-- ═══════════════ DAY 2 ═══════════════ -->
+<div class="day-panel" id="panel-1">
+  <div class="day-header c-purple">
+    <h2>Day 2: Back + Lower Back</h2>
+    <p>Full back, lower back rehab + Biceps finisher</p>
+    <div class="tags"><span class="tag">Back</span><span class="tag">Lower Back</span><span class="tag">Biceps</span></div>
+  </div>
+
+  <div class="section-label">Upper &amp; Mid Back</div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Assisted Pull-Ups</div><div class="ex-target">4×8–10</div></div>
+    <div class="ex-note">Dead hang at bottom, chin over bar</div>
+    <div class="sets s4">
+      <div class="set-box" id="b-d2pu-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2pu-0" onchange="mark('d2pu',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d2pu-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2pu-1" onchange="mark('d2pu',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d2pu-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2pu-2" onchange="mark('d2pu',2)"><small>lbs</small></div>
+      <div class="set-box" id="b-d2pu-3"><label>Set 4</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2pu-3" onchange="mark('d2pu',3)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Seated Chest-Supported Row</div><div class="ex-target">4×10–12</div></div>
+    <div class="ex-note">Retract scapula first, squeeze at peak</div>
+    <div class="sets s4">
+      <div class="set-box" id="b-d2csr-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2csr-0" onchange="mark('d2csr',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d2csr-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2csr-1" onchange="mark('d2csr',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d2csr-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2csr-2" onchange="mark('d2csr',2)"><small>lbs</small></div>
+      <div class="set-box" id="b-d2csr-3"><label>Set 4</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2csr-3" onchange="mark('d2csr',3)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Lat Pulldown (wide grip)</div><div class="ex-target">3×12</div></div>
+    <div class="ex-note">Lean slightly back, pull to upper chest</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d2lp-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2lp-0" onchange="mark('d2lp',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d2lp-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2lp-1" onchange="mark('d2lp',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d2lp-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2lp-2" onchange="mark('d2lp',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Seated Cable Row</div><div class="ex-target">3×12</div></div>
+    <div class="ex-note">Chest tall, elbows close to torso</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d2cr-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2cr-0" onchange="mark('d2cr',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d2cr-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2cr-1" onchange="mark('d2cr',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d2cr-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2cr-2" onchange="mark('d2cr',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Face Pulls</div><div class="ex-target">3×15</div></div>
+    <div class="ex-note">Rear delts + posture — keep weight light</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d2fp-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2fp-0" onchange="mark('d2fp',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d2fp-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2fp-1" onchange="mark('d2fp',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d2fp-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2fp-2" onchange="mark('d2fp',2)"><small>lbs</small></div>
+    </div>
+  </div>
+
+  <div class="section-label">Lower Back 🟢</div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Hyperextensions (45° bench)<span class="badge-b">LOWER BACK</span></div><div class="ex-target">3×15</div></div>
+    <div class="ex-note">Bodyweight or light plate — slow, feel the erectors</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d2hx-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2hx-0" onchange="mark('d2hx',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d2hx-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2hx-1" onchange="mark('d2hx',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d2hx-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2hx-2" onchange="mark('d2hx',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Bird Dog<span class="badge-b">LOWER BACK</span></div><div class="ex-target">3×10 each</div></div>
+    <div class="ex-note">Hold 2 sec at extension, hips stay square</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d2bd-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="BW" id="d2bd-0" onchange="mark('d2bd',0)"><small>BW</small></div>
+      <div class="set-box" id="b-d2bd-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="BW" id="d2bd-1" onchange="mark('d2bd',1)"><small>BW</small></div>
+      <div class="set-box" id="b-d2bd-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="BW" id="d2bd-2" onchange="mark('d2bd',2)"><small>BW</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Seated Good Mornings (DB)<span class="badge-b">LOWER BACK</span></div><div class="ex-target">3×12</div></div>
+    <div class="ex-note">Sit at end of bench, hinge from hips, light weight</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d2gm-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2gm-0" onchange="mark('d2gm',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d2gm-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2gm-1" onchange="mark('d2gm',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d2gm-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2gm-2" onchange="mark('d2gm',2)"><small>lbs</small></div>
+    </div>
+  </div>
+
+  <div class="section-label">Biceps Finisher</div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Hammer Curls</div><div class="ex-target">3×12</div></div>
+    <div class="ex-note">Neutral grip, great for brachialis</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d2hc-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2hc-0" onchange="mark('d2hc',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d2hc-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2hc-1" onchange="mark('d2hc',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d2hc-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2hc-2" onchange="mark('d2hc',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Bayesian Curls</div><div class="ex-target">3×12</div></div>
+    <div class="ex-note">Long head emphasis, full stretch</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d2bay-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2bay-0" onchange="mark('d2bay',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d2bay-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2bay-1" onchange="mark('d2bay',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d2bay-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2bay-2" onchange="mark('d2bay',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Reverse Curls</div><div class="ex-target">3×12</div></div>
+    <div class="ex-note">Hits forearms + brachialis simultaneously</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d2rc-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2rc-0" onchange="mark('d2rc',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d2rc-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2rc-1" onchange="mark('d2rc',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d2rc-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d2rc-2" onchange="mark('d2rc',2)"><small>lbs</small></div>
+    </div>
+  </div>
+
+  <div class="section-label">Session Notes</div>
+  <div class="notes-wrap"><label>Notes</label><textarea rows="3" placeholder="How did this feel? PRs, energy, pain..." id="notes-1"></textarea></div>
+  <div class="section-label">Past Sessions</div>
+  <div class="hist-wrap"><label>History</label><div id="hist-1"><p class="no-hist">No sessions logged yet.</p></div></div>
+</div>
+
+<!-- ═══════════════ DAY 3 ═══════════════ -->
+<div class="day-panel" id="panel-2">
+  <div class="day-header c-red">
+    <h2>Day 3: Legs</h2>
+    <p>Quad &amp; hamstring rehab focus + cardio</p>
+    <div class="tags"><span class="tag">Legs</span><span class="tag">Quad Rehab 🔴</span><span class="tag">Cardio</span></div>
+  </div>
+
+  <div class="section-label">Quad Rehab 🔴</div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Leg Press<span class="badge-r">REHAB</span></div><div class="ex-target">4×10–12</div></div>
+    <div class="ex-note">Mid-foot placement, controlled descent</div>
+    <div class="sets s4">
+      <div class="set-box" id="b-d3lp-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3lp-0" onchange="mark('d3lp',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d3lp-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3lp-1" onchange="mark('d3lp',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d3lp-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3lp-2" onchange="mark('d3lp',2)"><small>lbs</small></div>
+      <div class="set-box" id="b-d3lp-3"><label>Set 4</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3lp-3" onchange="mark('d3lp',3)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Leg Extension<span class="badge-r">REHAB</span></div><div class="ex-target">3×15</div></div>
+    <div class="ex-note">VMO focus — start light, pause at top</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d3le-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3le-0" onchange="mark('d3le',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d3le-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3le-1" onchange="mark('d3le',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d3le-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3le-2" onchange="mark('d3le',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Bulgarian Split Squat<span class="badge-r">REHAB</span></div><div class="ex-target">3×10 each</div></div>
+    <div class="ex-note">Lead with left leg first, torso upright</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d3bs-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3bs-0" onchange="mark('d3bs',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d3bs-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3bs-1" onchange="mark('d3bs',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d3bs-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3bs-2" onchange="mark('d3bs',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Single Leg Press<span class="badge-r">REHAB</span></div><div class="ex-target">3×12 each</div></div>
+    <div class="ex-note">Log L vs R to track strength gap closing over time</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d3slp-0"><label>L Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3slp-0" onchange="mark('d3slp',0)"><small>Left</small></div>
+      <div class="set-box" id="b-d3slp-1"><label>L Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3slp-1" onchange="mark('d3slp',1)"><small>Left</small></div>
+      <div class="set-box" id="b-d3slp-2"><label>L Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3slp-2" onchange="mark('d3slp',2)"><small>Left</small></div>
+    </div>
+    <div style="height:8px"></div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d3slpr-0"><label>R Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3slpr-0" onchange="mark('d3slpr',0)"><small>Right</small></div>
+      <div class="set-box" id="b-d3slpr-1"><label>R Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3slpr-1" onchange="mark('d3slpr',1)"><small>Right</small></div>
+      <div class="set-box" id="b-d3slpr-2"><label>R Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3slpr-2" onchange="mark('d3slpr',2)"><small>Right</small></div>
+    </div>
+  </div>
+
+  <div class="section-label">Hamstrings &amp; Glutes</div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Lying Hamstring Curl<span class="badge-r">REHAB</span></div><div class="ex-target">4×10–12</div></div>
+    <div class="ex-note">3-sec negative — critical for rehab</div>
+    <div class="sets s4">
+      <div class="set-box" id="b-d3hc-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3hc-0" onchange="mark('d3hc',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d3hc-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3hc-1" onchange="mark('d3hc',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d3hc-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3hc-2" onchange="mark('d3hc',2)"><small>lbs</small></div>
+      <div class="set-box" id="b-d3hc-3"><label>Set 4</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3hc-3" onchange="mark('d3hc',3)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Seated Hamstring Curl</div><div class="ex-target">3×12</div></div>
+    <div class="ex-note">Different angle than lying — use both</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d3shc-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3shc-0" onchange="mark('d3shc',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d3shc-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3shc-1" onchange="mark('d3shc',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d3shc-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3shc-2" onchange="mark('d3shc',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Romanian Deadlift (DBs)</div><div class="ex-target">3×10</div></div>
+    <div class="ex-note">Hinge from hips, soft knee, feel the stretch</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d3rdl-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3rdl-0" onchange="mark('d3rdl',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d3rdl-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3rdl-1" onchange="mark('d3rdl',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d3rdl-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3rdl-2" onchange="mark('d3rdl',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Hip Abductor Machine</div><div class="ex-target">3×20</div></div>
+    <div class="ex-note">Slow and controlled — great for knee stability</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d3ha-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3ha-0" onchange="mark('d3ha',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d3ha-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3ha-1" onchange="mark('d3ha',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d3ha-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3ha-2" onchange="mark('d3ha',2)"><small>lbs</small></div>
+    </div>
+  </div>
+
+  <div class="section-label">Calves</div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Standing Calf Raise</div><div class="ex-target">4×15</div></div>
+    <div class="ex-note">Full stretch at bottom, pause at top</div>
+    <div class="sets s4">
+      <div class="set-box" id="b-d3cr-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3cr-0" onchange="mark('d3cr',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d3cr-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3cr-1" onchange="mark('d3cr',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d3cr-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3cr-2" onchange="mark('d3cr',2)"><small>lbs</small></div>
+      <div class="set-box" id="b-d3cr-3"><label>Set 4</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3cr-3" onchange="mark('d3cr',3)"><small>lbs</small></div>
+    </div>
+  </div>
+
+  <div class="section-label">Lower Back 🟢</div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Hyperextensions<span class="badge-b">LOWER BACK</span></div><div class="ex-target">2×15</div></div>
+    <div class="ex-note">Light — reinforce after leg work</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d3hx-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3hx-0" onchange="mark('d3hx',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d3hx-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d3hx-1" onchange="mark('d3hx',1)"><small>lbs</small></div>
+    </div>
+  </div>
+
+  <div class="section-label">Cardio</div>
+  <div class="cardio-card c-teal">
+    <h3>🏃 Knee-Friendly Cardio</h3>
+    <p>½ mile run + 20–30 min incline treadmill. Rest between runs as needed.</p>
+    <div class="cardio-row">
+      <div class="cardio-field"><label>Minutes</label><input type="number" inputmode="decimal" placeholder="30" id="c2-dur"></div>
+      <div class="cardio-field"><label>Miles</label><input type="number" inputmode="decimal" placeholder="0.5" step="0.1" id="c2-dist"></div>
+      <div class="cardio-field"><label>mph</label><input type="number" inputmode="decimal" placeholder="6.0" step="0.1" id="c2-spd"></div>
+    </div>
+  </div>
+
+  <div class="section-label">Session Notes</div>
+  <div class="notes-wrap"><label>Notes</label><textarea rows="3" placeholder="How did this feel? PRs, energy, pain..." id="notes-2"></textarea></div>
+  <div class="section-label">Past Sessions</div>
+  <div class="hist-wrap"><label>History</label><div id="hist-2"><p class="no-hist">No sessions logged yet.</p></div></div>
+</div>
+
+<!-- ═══════════════ DAY 4 ═══════════════ -->
+<div class="day-panel" id="panel-3">
+  <div class="day-header c-amber">
+    <h2>Day 4: Arms</h2>
+    <p>Biceps, triceps &amp; forearms + Stairmaster</p>
+    <div class="tags"><span class="tag">Biceps</span><span class="tag">Triceps</span><span class="tag">Forearms</span><span class="tag">Cardio</span></div>
+  </div>
+
+  <div class="section-label">Biceps</div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Spider Curls</div><div class="ex-target">4×10–12</div></div>
+    <div class="ex-note">Chest on incline pad, peak squeeze</div>
+    <div class="sets s4">
+      <div class="set-box" id="b-d4sc-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4sc-0" onchange="mark('d4sc',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d4sc-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4sc-1" onchange="mark('d4sc',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d4sc-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4sc-2" onchange="mark('d4sc',2)"><small>lbs</small></div>
+      <div class="set-box" id="b-d4sc-3"><label>Set 4</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4sc-3" onchange="mark('d4sc',3)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Bayesian Curls</div><div class="ex-target">3×12</div></div>
+    <div class="ex-note">Cable low behind you, maximum long-head stretch</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d4bay-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4bay-0" onchange="mark('d4bay',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d4bay-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4bay-1" onchange="mark('d4bay',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d4bay-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4bay-2" onchange="mark('d4bay',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Incline Dumbbell Curls</div><div class="ex-target">3×10</div></div>
+    <div class="ex-note">Arms fully hang, slow eccentric</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d4ic-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4ic-0" onchange="mark('d4ic',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d4ic-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4ic-1" onchange="mark('d4ic',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d4ic-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4ic-2" onchange="mark('d4ic',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Concentration Curls</div><div class="ex-target">3×12</div></div>
+    <div class="ex-note">Elbow braced on thigh, full supination at top</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d4cc-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4cc-0" onchange="mark('d4cc',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d4cc-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4cc-1" onchange="mark('d4cc',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d4cc-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4cc-2" onchange="mark('d4cc',2)"><small>lbs</small></div>
+    </div>
+  </div>
+
+  <div class="section-label">Triceps</div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Tricep Pushdown (rope)</div><div class="ex-target">4×12</div></div>
+    <div class="ex-note">Spread rope at bottom, elbows pinned to sides</div>
+    <div class="sets s4">
+      <div class="set-box" id="b-d4tp-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4tp-0" onchange="mark('d4tp',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d4tp-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4tp-1" onchange="mark('d4tp',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d4tp-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4tp-2" onchange="mark('d4tp',2)"><small>lbs</small></div>
+      <div class="set-box" id="b-d4tp-3"><label>Set 4</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4tp-3" onchange="mark('d4tp',3)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Overhead Tricep Extension (cable)</div><div class="ex-target">3×12</div></div>
+    <div class="ex-note">Face away from cable, long head stretch</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d4ot-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4ot-0" onchange="mark('d4ot',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d4ot-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4ot-1" onchange="mark('d4ot',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d4ot-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4ot-2" onchange="mark('d4ot',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">DB Kickback</div><div class="ex-target">3×12</div></div>
+    <div class="ex-note">Upper arm parallel to floor, full extension</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d4kb-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4kb-0" onchange="mark('d4kb',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d4kb-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4kb-1" onchange="mark('d4kb',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d4kb-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4kb-2" onchange="mark('d4kb',2)"><small>lbs</small></div>
+    </div>
+  </div>
+
+  <div class="section-label">Forearms</div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Forearm Curls (pronated)</div><div class="ex-target">3×15</div></div>
+    <div class="ex-note">Over a bench, wrist flexion, controlled</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d4fp-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4fp-0" onchange="mark('d4fp',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d4fp-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4fp-1" onchange="mark('d4fp',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d4fp-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4fp-2" onchange="mark('d4fp',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Forearm Curls (supinated)</div><div class="ex-target">3×15</div></div>
+    <div class="ex-note">Wrist extension — often neglected, balance it out</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d4fs-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4fs-0" onchange="mark('d4fs',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d4fs-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4fs-1" onchange="mark('d4fs',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d4fs-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4fs-2" onchange="mark('d4fs',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Hammer Curls (slow tempo)</div><div class="ex-target">3×12</div></div>
+    <div class="ex-note">Brachioradialis focus — 3-sec eccentric</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d4hc-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4hc-0" onchange="mark('d4hc',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d4hc-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4hc-1" onchange="mark('d4hc',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d4hc-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d4hc-2" onchange="mark('d4hc',2)"><small>lbs</small></div>
+    </div>
+  </div>
+
+  <div class="section-label">Cardio</div>
+  <div class="cardio-card c-teal">
+    <h3>🪜 Stairmaster</h3>
+    <p>15–20 min — great low-impact cardio, works glutes, keeps the knee moving.</p>
+    <div class="cardio-row">
+      <div class="cardio-field"><label>Minutes</label><input type="number" inputmode="decimal" placeholder="20" id="c3-dur"></div>
+      <div class="cardio-field"><label>Floors</label><input type="number" inputmode="decimal" placeholder="40" id="c3-dist"></div>
+      <div class="cardio-field"><label>Level</label><input type="number" inputmode="decimal" placeholder="8" id="c3-spd"></div>
+    </div>
+  </div>
+
+  <div class="section-label">Session Notes</div>
+  <div class="notes-wrap"><label>Notes</label><textarea rows="3" placeholder="How did this feel? PRs, energy, pain..." id="notes-3"></textarea></div>
+  <div class="section-label">Past Sessions</div>
+  <div class="hist-wrap"><label>History</label><div id="hist-3"><p class="no-hist">No sessions logged yet.</p></div></div>
+</div>
+
+<!-- ═══════════════ DAY 5 ═══════════════ -->
+<div class="day-panel" id="panel-4">
+  <div class="day-header c-cyan">
+    <h2>Day 5: Chest (Strength)</h2>
+    <p>Heavier chest day + Biceps finisher</p>
+    <div class="tags"><span class="tag">Chest</span><span class="tag">Strength Focus</span><span class="tag">Biceps</span></div>
+  </div>
+
+  <div class="section-label">Chest — Strength Day</div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Incline Bench Press</div><div class="ex-target">5×5–6</div></div>
+    <div class="ex-note">Heavier than Day 1 — progressive overload focus</div>
+    <div class="sets s5">
+      <div class="set-box" id="b-d5ibp-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d5ibp-0" onchange="mark('d5ibp',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d5ibp-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d5ibp-1" onchange="mark('d5ibp',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d5ibp-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d5ibp-2" onchange="mark('d5ibp',2)"><small>lbs</small></div>
+      <div class="set-box" id="b-d5ibp-3"><label>Set 4</label><input type="number" inputmode="decimal" placeholder="lbs" id="d5ibp-3" onchange="mark('d5ibp',3)"><small>lbs</small></div>
+      <div class="set-box" id="b-d5ibp-4"><label>Set 5</label><input type="number" inputmode="decimal" placeholder="lbs" id="d5ibp-4" onchange="mark('d5ibp',4)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Pec Deck</div><div class="ex-target">4×12</div></div>
+    <div class="ex-note">After heavy press — pump work</div>
+    <div class="sets s4">
+      <div class="set-box" id="b-d5pd-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d5pd-0" onchange="mark('d5pd',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d5pd-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d5pd-1" onchange="mark('d5pd',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d5pd-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d5pd-2" onchange="mark('d5pd',2)"><small>lbs</small></div>
+      <div class="set-box" id="b-d5pd-3"><label>Set 4</label><input type="number" inputmode="decimal" placeholder="lbs" id="d5pd-3" onchange="mark('d5pd',3)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">High-to-Low Cable Fly</div><div class="ex-target">3×15</div></div>
+    <div class="ex-note">Cables high, cross down — hits lower chest</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d5cf-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d5cf-0" onchange="mark('d5cf',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d5cf-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d5cf-1" onchange="mark('d5cf',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d5cf-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d5cf-2" onchange="mark('d5cf',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Weighted Dip (or Chest Press Machine)</div><div class="ex-target">3×8</div></div>
+    <div class="ex-note">Add weight if bodyweight feels easy</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d5wd-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d5wd-0" onchange="mark('d5wd',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d5wd-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d5wd-1" onchange="mark('d5wd',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d5wd-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d5wd-2" onchange="mark('d5wd',2)"><small>lbs</small></div>
+    </div>
+  </div>
+
+  <div class="section-label">Biceps Finisher</div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">EZ Bar Curls</div><div class="ex-target">3×10</div></div>
+    <div class="ex-note">Slightly supinated, great overall builder</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d5ez-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d5ez-0" onchange="mark('d5ez',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d5ez-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d5ez-1" onchange="mark('d5ez',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d5ez-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d5ez-2" onchange="mark('d5ez',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Cable Curl (single arm)</div><div class="ex-target">3×12</div></div>
+    <div class="ex-note">Constant tension throughout ROM</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d5cc-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d5cc-0" onchange="mark('d5cc',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d5cc-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d5cc-1" onchange="mark('d5cc',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d5cc-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d5cc-2" onchange="mark('d5cc',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Spider Curls</div><div class="ex-target">3×10</div></div>
+    <div class="ex-note">Peak contraction finisher</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d5sc-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d5sc-0" onchange="mark('d5sc',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d5sc-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d5sc-1" onchange="mark('d5sc',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d5sc-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d5sc-2" onchange="mark('d5sc',2)"><small>lbs</small></div>
+    </div>
+  </div>
+
+  <div class="section-label">Cardio</div>
+  <div class="cardio-card c-teal">
+    <h3>🏃 Optional Cardio</h3>
+    <p>20 min incline treadmill or ½ mile run depending on energy.</p>
+    <div class="cardio-row">
+      <div class="cardio-field"><label>Minutes</label><input type="number" inputmode="decimal" placeholder="20" id="c4-dur"></div>
+      <div class="cardio-field"><label>Miles</label><input type="number" inputmode="decimal" placeholder="0.5" step="0.1" id="c4-dist"></div>
+      <div class="cardio-field"><label>mph</label><input type="number" inputmode="decimal" placeholder="3.2" step="0.1" id="c4-spd"></div>
+    </div>
+  </div>
+
+  <div class="section-label">Session Notes</div>
+  <div class="notes-wrap"><label>Notes</label><textarea rows="3" placeholder="How did this feel? PRs, energy, pain..." id="notes-4"></textarea></div>
+  <div class="section-label">Past Sessions</div>
+  <div class="hist-wrap"><label>History</label><div id="hist-4"><p class="no-hist">No sessions logged yet.</p></div></div>
+</div>
+
+<!-- ═══════════════ DAY 6 ═══════════════ -->
+<div class="day-panel" id="panel-5">
+  <div class="day-header c-purple">
+    <h2>Day 6: Back + Lower Back</h2>
+    <p>Strength focus + extra lower back + Biceps finisher</p>
+    <div class="tags"><span class="tag">Back</span><span class="tag">Lower Back</span><span class="tag">Strength</span><span class="tag">Biceps</span></div>
+  </div>
+
+  <div class="section-label">Back — Strength Focus</div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Assisted Pull-Ups (heavier)</div><div class="ex-target">4×6–8</div></div>
+    <div class="ex-note">Reduce assistance vs Day 2 if possible</div>
+    <div class="sets s4">
+      <div class="set-box" id="b-d6pu-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6pu-0" onchange="mark('d6pu',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d6pu-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6pu-1" onchange="mark('d6pu',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d6pu-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6pu-2" onchange="mark('d6pu',2)"><small>lbs</small></div>
+      <div class="set-box" id="b-d6pu-3"><label>Set 4</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6pu-3" onchange="mark('d6pu',3)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Seated Chest-Supported Row</div><div class="ex-target">4×8–10</div></div>
+    <div class="ex-note">Go heavier, 3-sec hold at contraction</div>
+    <div class="sets s4">
+      <div class="set-box" id="b-d6csr-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6csr-0" onchange="mark('d6csr',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d6csr-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6csr-1" onchange="mark('d6csr',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d6csr-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6csr-2" onchange="mark('d6csr',2)"><small>lbs</small></div>
+      <div class="set-box" id="b-d6csr-3"><label>Set 4</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6csr-3" onchange="mark('d6csr',3)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Single Arm DB Row</div><div class="ex-target">3×10 each</div></div>
+    <div class="ex-note">Brace on bench, full stretch, big pull</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d6sar-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6sar-0" onchange="mark('d6sar',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d6sar-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6sar-1" onchange="mark('d6sar',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d6sar-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6sar-2" onchange="mark('d6sar',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">T-Bar Row (or Machine Row)</div><div class="ex-target">3×10</div></div>
+    <div class="ex-note">Mid-back focus, elbows at 45°</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d6tb-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6tb-0" onchange="mark('d6tb',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d6tb-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6tb-1" onchange="mark('d6tb',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d6tb-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6tb-2" onchange="mark('d6tb',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Straight Arm Pulldown (cable)</div><div class="ex-target">3×15</div></div>
+    <div class="ex-note">Lats only — arms stay straight throughout</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d6sad-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6sad-0" onchange="mark('d6sad',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d6sad-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6sad-1" onchange="mark('d6sad',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d6sad-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6sad-2" onchange="mark('d6sad',2)"><small>lbs</small></div>
+    </div>
+  </div>
+
+  <div class="section-label">Lower Back 🟢</div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Hyperextensions<span class="badge-b">LOWER BACK</span></div><div class="ex-target">4×15</div></div>
+    <div class="ex-note">Main lower back day — can add a small plate</div>
+    <div class="sets s4">
+      <div class="set-box" id="b-d6hx-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6hx-0" onchange="mark('d6hx',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d6hx-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6hx-1" onchange="mark('d6hx',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d6hx-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6hx-2" onchange="mark('d6hx',2)"><small>lbs</small></div>
+      <div class="set-box" id="b-d6hx-3"><label>Set 4</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6hx-3" onchange="mark('d6hx',3)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Good Mornings (cable)<span class="badge-b">LOWER BACK</span></div><div class="ex-target">3×12</div></div>
+    <div class="ex-note">Light cable at low anchor, hinge from hips</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d6gm-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6gm-0" onchange="mark('d6gm',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d6gm-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6gm-1" onchange="mark('d6gm',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d6gm-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6gm-2" onchange="mark('d6gm',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Bird Dog<span class="badge-b">LOWER BACK</span></div><div class="ex-target">3×10 each</div></div>
+    <div class="ex-note">Core stability — pairs well with lower back work</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d6bd-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="BW" id="d6bd-0" onchange="mark('d6bd',0)"><small>BW</small></div>
+      <div class="set-box" id="b-d6bd-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="BW" id="d6bd-1" onchange="mark('d6bd',1)"><small>BW</small></div>
+      <div class="set-box" id="b-d6bd-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="BW" id="d6bd-2" onchange="mark('d6bd',2)"><small>BW</small></div>
+    </div>
+  </div>
+
+  <div class="section-label">Biceps Finisher</div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Incline Dumbbell Curls</div><div class="ex-target">3×10</div></div>
+    <div class="ex-note">Long head focus, arms fully extended</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d6ic-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6ic-0" onchange="mark('d6ic',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d6ic-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6ic-1" onchange="mark('d6ic',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d6ic-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6ic-2" onchange="mark('d6ic',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Bayesian Curls</div><div class="ex-target">3×12</div></div>
+    <div class="ex-note">Full stretch at bottom</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d6bay-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6bay-0" onchange="mark('d6bay',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d6bay-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6bay-1" onchange="mark('d6bay',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d6bay-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6bay-2" onchange="mark('d6bay',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Hammer Curls</div><div class="ex-target">3×12</div></div>
+    <div class="ex-note">Finishing pump</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d6hc-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6hc-0" onchange="mark('d6hc',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d6hc-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6hc-1" onchange="mark('d6hc',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d6hc-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d6hc-2" onchange="mark('d6hc',2)"><small>lbs</small></div>
+    </div>
+  </div>
+
+  <div class="section-label">Session Notes</div>
+  <div class="notes-wrap"><label>Notes</label><textarea rows="3" placeholder="How did this feel? PRs, energy, pain..." id="notes-5"></textarea></div>
+  <div class="section-label">Past Sessions</div>
+  <div class="hist-wrap"><label>History</label><div id="hist-5"><p class="no-hist">No sessions logged yet.</p></div></div>
+</div>
+
+<!-- ═══════════════ DAY 7 ═══════════════ -->
+<div class="day-panel" id="panel-6">
+  <div class="day-header c-red">
+    <h2>Day 7: Legs (Recovery)</h2>
+    <p>Moderate volume, quad/ham maintenance + cardio</p>
+    <div class="tags"><span class="tag">Legs</span><span class="tag">Quad Rehab 🔴</span><span class="tag">Cardio</span></div>
+  </div>
+
+  <div class="section-label">Legs</div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Leg Press<span class="badge-r">REHAB</span></div><div class="ex-target">3×15</div></div>
+    <div class="ex-note">Slightly lighter than Day 3 — still feel it</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d7lp-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d7lp-0" onchange="mark('d7lp',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d7lp-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d7lp-1" onchange="mark('d7lp',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d7lp-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d7lp-2" onchange="mark('d7lp',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Leg Extension<span class="badge-r">REHAB</span></div><div class="ex-target">3×15</div></div>
+    <div class="ex-note">VMO — slow 2-sec squeeze at top</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d7le-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d7le-0" onchange="mark('d7le',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d7le-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d7le-1" onchange="mark('d7le',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d7le-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d7le-2" onchange="mark('d7le',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Single Leg Press<span class="badge-r">REHAB</span></div><div class="ex-target">3×12 each</div></div>
+    <div class="ex-note">Track the L vs R gap — note both sides</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d7slp-0"><label>L Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d7slp-0" onchange="mark('d7slp',0)"><small>Left</small></div>
+      <div class="set-box" id="b-d7slp-1"><label>L Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d7slp-1" onchange="mark('d7slp',1)"><small>Left</small></div>
+      <div class="set-box" id="b-d7slp-2"><label>L Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d7slp-2" onchange="mark('d7slp',2)"><small>Left</small></div>
+    </div>
+    <div style="height:8px"></div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d7slpr-0"><label>R Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d7slpr-0" onchange="mark('d7slpr',0)"><small>Right</small></div>
+      <div class="set-box" id="b-d7slpr-1"><label>R Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d7slpr-1" onchange="mark('d7slpr',1)"><small>Right</small></div>
+      <div class="set-box" id="b-d7slpr-2"><label>R Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d7slpr-2" onchange="mark('d7slpr',2)"><small>Right</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Lying Hamstring Curl<span class="badge-r">REHAB</span></div><div class="ex-target">3×12</div></div>
+    <div class="ex-note">Slow eccentric, left side first</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d7hc-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d7hc-0" onchange="mark('d7hc',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d7hc-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d7hc-1" onchange="mark('d7hc',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d7hc-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d7hc-2" onchange="mark('d7hc',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Hip Abductor Machine</div><div class="ex-target">3×20</div></div>
+    <div class="ex-note">Knee stability — higher reps OK</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d7ha-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d7ha-0" onchange="mark('d7ha',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d7ha-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d7ha-1" onchange="mark('d7ha',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d7ha-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d7ha-2" onchange="mark('d7ha',2)"><small>lbs</small></div>
+    </div>
+  </div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Standing Calf Raise</div><div class="ex-target">4×15</div></div>
+    <div class="ex-note">Full stretch at bottom, pause at top</div>
+    <div class="sets s4">
+      <div class="set-box" id="b-d7cr-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d7cr-0" onchange="mark('d7cr',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d7cr-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d7cr-1" onchange="mark('d7cr',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d7cr-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d7cr-2" onchange="mark('d7cr',2)"><small>lbs</small></div>
+      <div class="set-box" id="b-d7cr-3"><label>Set 4</label><input type="number" inputmode="decimal" placeholder="lbs" id="d7cr-3" onchange="mark('d7cr',3)"><small>lbs</small></div>
+    </div>
+  </div>
+
+  <div class="section-label">Lower Back 🟢</div>
+  <div class="ex-card">
+    <div class="ex-top"><div class="ex-name">Hyperextensions<span class="badge-b">LOWER BACK</span></div><div class="ex-target">3×15</div></div>
+    <div class="ex-note">End of week — keep it bodyweight</div>
+    <div class="sets s3">
+      <div class="set-box" id="b-d7hx-0"><label>Set 1</label><input type="number" inputmode="decimal" placeholder="lbs" id="d7hx-0" onchange="mark('d7hx',0)"><small>lbs</small></div>
+      <div class="set-box" id="b-d7hx-1"><label>Set 2</label><input type="number" inputmode="decimal" placeholder="lbs" id="d7hx-1" onchange="mark('d7hx',1)"><small>lbs</small></div>
+      <div class="set-box" id="b-d7hx-2"><label>Set 3</label><input type="number" inputmode="decimal" placeholder="lbs" id="d7hx-2" onchange="mark('d7hx',2)"><small>lbs</small></div>
+    </div>
+  </div>
+
+  <div class="section-label">Cardio</div>
+  <div class="cardio-card c-teal">
+    <h3>🏃 End of Week Cardio</h3>
+    <p>½ mile run + 30–40 min incline treadmill. Or stairmaster if legs are fried.</p>
+    <div class="cardio-row">
+      <div class="cardio-field"><label>Minutes</label><input type="number" inputmode="decimal" placeholder="35" id="c6-dur"></div>
+      <div class="cardio-field"><label>Miles</label><input type="number" inputmode="decimal" placeholder="0.5" step="0.1" id="c6-dist"></div>
+      <div class="cardio-field"><label>mph</label><input type="number" inputmode="decimal" placeholder="3.2" step="0.1" id="c6-spd"></div>
+    </div>
+  </div>
+
+  <div class="section-label">Session Notes</div>
+  <div class="notes-wrap"><label>Notes</label><textarea rows="3" placeholder="How did this feel? PRs, energy, pain..." id="notes-6"></textarea></div>
+  <div class="section-label">Past Sessions</div>
+  <div class="hist-wrap"><label>History</label><div id="hist-6"><p class="no-hist">No sessions logged yet.</p></div></div>
+</div>
+
+<div class="save-bar">
+  <button class="save-btn" id="saveBtn" onclick="save()">Save Workout</button>
+</div>
+
+<script>
+var activeDay = 0;
+
+function show(di) {
+  activeDay = di;
+  var btns = document.querySelectorAll('.day-btn');
+  var panels = document.querySelectorAll('.day-panel');
+  for (var i = 0; i < btns.length; i++) btns[i].classList.remove('active');
+  for (var i = 0; i < panels.length; i++) panels[i].classList.remove('active');
+  btns[di].classList.add('active');
+  document.getElementById('panel-' + di).classList.add('active');
+  loadDay(di);
+  window.scrollTo(0, 0);
+}
+
+function mark(id, si) {
+  var inp = document.getElementById(id + '-' + si);
+  var box = document.getElementById('b-' + id + '-' + si);
+  if (inp && box) box.classList.toggle('done', inp.value !== '');
+}
+
+function store() {
+  try { return JSON.parse(localStorage.getItem('wt4') || '{}'); }
+  catch(e) { return {}; }
+}
+function storeSave(d) {
+  try { localStorage.setItem('wt4', JSON.stringify(d)); }
+  catch(e) {}
+}
+
+function todayStr() {
+  return new Date().toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'});
+}
+
+// Map of day index -> array of input IDs in that panel
+var DAY_INPUTS = {
+  0: ['d1pd','d1ibp','d1cf','d1cd','d1sc','d1bc','d1ic'],
+  1: ['d2pu','d2csr','d2lp','d2cr','d2fp','d2hx','d2bd','d2gm','d2hc','d2bay','d2rc'],
+  2: ['d3lp','d3le','d3bs','d3slp','d3slpr','d3hc','d3shc','d3rdl','d3ha','d3cr','d3hx'],
+  3: ['d4sc','d4bay','d4ic','d4cc','d4tp','d4ot','d4kb','d4fp','d4fs','d4hc'],
+  4: ['d5ibp','d5pd','d5cf','d5wd','d5ez','d5cc','d5sc'],
+  5: ['d6pu','d6csr','d6sar','d6tb','d6sad','d6hx','d6gm','d6bd','d6ic','d6bay','d6hc'],
+  6: ['d7lp','d7le','d7slp','d7slpr','d7hc','d7ha','d7cr','d7hx']
+};
+var SET_COUNTS = {
+  'd1pd':4,'d1ibp':4,'d1cf':3,'d1cd':3,'d1sc':3,'d1bc':3,'d1ic':3,
+  'd2pu':4,'d2csr':4,'d2lp':3,'d2cr':3,'d2fp':3,'d2hx':3,'d2bd':3,'d2gm':3,'d2hc':3,'d2bay':3,'d2rc':3,
+  'd3lp':4,'d3le':3,'d3bs':3,'d3slp':3,'d3slpr':3,'d3hc':4,'d3shc':3,'d3rdl':3,'d3ha':3,'d3cr':4,'d3hx':2,
+  'd4sc':4,'d4bay':3,'d4ic':3,'d4cc':3,'d4tp':4,'d4ot':3,'d4kb':3,'d4fp':3,'d4fs':3,'d4hc':3,
+  'd5ibp':5,'d5pd':4,'d5cf':3,'d5wd':3,'d5ez':3,'d5cc':3,'d5sc':3,
+  'd6pu':4,'d6csr':4,'d6sar':3,'d6tb':3,'d6sad':3,'d6hx':4,'d6gm':3,'d6bd':3,'d6ic':3,'d6bay':3,'d6hc':3,
+  'd7lp':3,'d7le':3,'d7slp':3,'d7slpr':3,'d7hc':3,'d7ha':3,'d7cr':4,'d7hx':3
+};
+var CARDIO_DAYS = [0,2,3,4,6];
+
+function loadDay(di) {
+  var s = store();
+  var today = todayStr();
+  var sessions = s['s'+di] || [];
+  var sess = null;
+  for (var i = 0; i < sessions.length; i++) {
+    if (sessions[i].date === today) { sess = sessions[i]; break; }
+  }
+  var inputs = DAY_INPUTS[di] || [];
+  inputs.forEach(function(id) {
+    var count = SET_COUNTS[id] || 3;
+    for (var s2 = 0; s2 < count; s2++) {
+      var inp = document.getElementById(id + '-' + s2);
+      var box = document.getElementById('b-' + id + '-' + s2);
+      var val = sess && sess.w && sess.w[id] ? sess.w[id][s2] : null;
+      if (inp) { inp.value = val || ''; }
+      if (box) box.classList.toggle('done', !!(val));
+    }
+  });
+  if (CARDIO_DAYS.indexOf(di) !== -1) {
+    var cd = sess && sess.cardio ? sess.cardio : {};
+    var dur = document.getElementById('c'+di+'-dur');
+    var dist = document.getElementById('c'+di+'-dist');
+    var spd = document.getElementById('c'+di+'-spd');
+    if (dur) dur.value = cd.dur || '';
+    if (dist) dist.value = cd.dist || '';
+    if (spd) spd.value = cd.spd || '';
+  }
+  var nt = document.getElementById('notes-' + di);
+  if (nt) nt.value = sess && sess.notes ? sess.notes : '';
+  renderHist(di);
+}
+
+function save() {
+  var s = store();
+  var di = activeDay;
+  var today = todayStr();
+  var entry = { date: today, w: {}, cardio: {}, notes: '' };
+  var inputs = DAY_INPUTS[di] || [];
+  inputs.forEach(function(id) {
+    var count = SET_COUNTS[id] || 3;
+    var vals = [];
+    for (var si = 0; si < count; si++) {
+      var inp = document.getElementById(id + '-' + si);
+      vals.push(inp && inp.value ? parseFloat(inp.value) : null);
+    }
+    entry.w[id] = vals;
+  });
+  if (CARDIO_DAYS.indexOf(di) !== -1) {
+    var dur = document.getElementById('c'+di+'-dur');
+    var dist = document.getElementById('c'+di+'-dist');
+    var spd = document.getElementById('c'+di+'-spd');
+    entry.cardio = { dur: dur?dur.value:'', dist: dist?dist.value:'', spd: spd?spd.value:'' };
+  }
+  var nt = document.getElementById('notes-' + di);
+  entry.notes = nt ? nt.value : '';
+  var key = 's' + di;
+  if (!s[key]) s[key] = [];
+  s[key] = s[key].filter(function(x){ return x.date !== today; });
+  s[key].unshift(entry);
+  if (s[key].length > 30) s[key].pop();
+  storeSave(s);
+  renderHist(di);
+  var btn = document.getElementById('saveBtn');
+  btn.textContent = '✅ Saved!';
+  btn.style.background = '#16a34a';
+  setTimeout(function(){ btn.textContent = 'Save Workout'; btn.style.background = '#2563eb'; }, 2000);
+}
+
+function renderHist(di) {
+  var s = store();
+  var sessions = (s['s'+di] || []).slice(0, 8);
+  var el = document.getElementById('hist-' + di);
+  if (!el) return;
+  if (!sessions.length) { el.innerHTML = '<p class="no-hist">No sessions logged yet.</p>'; return; }
+  var inputs = DAY_INPUTS[di] || [];
+  el.innerHTML = sessions.map(function(sess) {
+    var lines = [];
+    inputs.forEach(function(id) {
+      var w = sess.w && sess.w[id] ? sess.w[id].filter(function(v){ return v; }) : [];
+      if (w.length) lines.push(id.replace(/^d\d/, '').replace(/-/g,' ') + ': ' + Math.max.apply(null, w) + ' lbs');
+    });
+    var cardioStr = sess.cardio && sess.cardio.dur ? ' · ' + sess.cardio.dur + ' min' : '';
+    return '<div class="hist-entry"><strong>' + sess.date + cardioStr + '</strong>'
+      + (lines.slice(0,4).join(' · ') || '—')
+      + (lines.length > 4 ? ' +' + (lines.length - 4) + ' more' : '')
+      + (sess.notes ? '<br><em>' + sess.notes + '</em>' : '')
+      + '</div>';
+  }).join('');
+}
+
+// Init
+document.getElementById('dateLabel').textContent = new Date().toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric', year:'numeric'});
+loadDay(0);
+</script>
+</body>
+</html>
